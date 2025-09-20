@@ -1,0 +1,155 @@
+module tb_banked_memory;
+    parameter ADDR_WIDTH = 8;
+    parameter DATA_WIDTH = 16;
+    
+    reg clk;
+    reg rst;
+    reg [ADDR_WIDTH-1:0] addr;
+    reg [15:0] wr_data;
+    reg wr_en;
+    reg rd_en;
+    wire [15:0] rd_data;
+    
+    banked_memory #(
+        .ADDR_WIDTH(ADDR_WIDTH),
+        .DATA_WIDTH(DATA_WIDTH)
+    ) uut (
+        .clk(clk),
+        .rst(rst),
+        .addr(addr),
+        .wr_data(wr_data),
+        .wr_en(wr_en),
+        .rd_en(rd_en),
+        .rd_data(rd_data)
+    );
+    
+    always #5 clk = ~clk;
+    
+    initial begin
+        clk = 0;
+        rst = 1;
+        addr = 0;
+        wr_data = 0;
+        wr_en = 0;
+        rd_en = 0;
+        
+        #10 rst = 0;
+        
+        $display("Testing Aligned Word Write/Read Operations");
+        
+        #10;
+        addr = 8'h00;
+        wr_data = 16'hABCD;
+        wr_en = 1;
+        #10 wr_en = 0;
+        
+        #10;
+        addr = 8'h00;
+        rd_en = 1;
+        #10;
+        $display("Address 0x00: Written=0x%04X, Read=0x%04X", 16'hABCD, rd_data);
+        rd_en = 0;
+        
+        #10;
+        addr = 8'h02;
+        wr_data = 16'h1234;
+        wr_en = 1;
+        #10 wr_en = 0;
+        
+        #10;
+        addr = 8'h02;
+        rd_en = 1;
+        #10;
+        $display("Address 0x02: Written=0x%04X, Read=0x%04X", 16'h1234, rd_data);
+        rd_en = 0;
+        
+        $display("\nTesting Misaligned Word Write/Read Operations");
+        
+        #10;
+        addr = 8'h01;
+        wr_data = 16'h5678;
+        wr_en = 1;
+        #10 wr_en = 0;
+        
+        #10;
+        addr = 8'h01;
+        rd_en = 1;
+        #10;
+        $display("Address 0x01: Written=0x%04X, Read=0x%04X", 16'h5678, rd_data);
+        rd_en = 0;
+        
+        #10;
+        addr = 8'h03;
+        wr_data = 16'h9ABC;
+        wr_en = 1;
+        #10 wr_en = 0;
+        
+        #10;
+        addr = 8'h03;
+        rd_en = 1;
+        #10;
+        $display("Address 0x03: Written=0x%04X, Read=0x%04X", 16'h9ABC, rd_data);
+        rd_en = 0;
+        
+        $display("\nTesting Sequential Addresses");
+        
+        #10;
+        addr = 8'h10;
+        wr_data = 16'hDEAD;
+        wr_en = 1;
+        #10 wr_en = 0;
+        
+        #10;
+        addr = 8'h11;
+        wr_data = 16'hBEEF;
+        wr_en = 1;
+        #10 wr_en = 0;
+        
+        #10;
+        addr = 8'h12;
+        wr_data = 16'hCAFE;
+        wr_en = 1;
+        #10 wr_en = 0;
+        
+        #10;
+        addr = 8'h10;
+        rd_en = 1;
+        #10;
+        $display("Address 0x10: Read=0x%04X", rd_data);
+        
+        #10;
+        addr = 8'h11;
+        #10;
+        $display("Address 0x11: Read=0x%04X", rd_data);
+        
+        #10;
+        addr = 8'h12;
+        #10;
+        $display("Address 0x12: Read=0x%04X", rd_data);
+        rd_en = 0;
+        
+        $display("\nTesting Reset Functionality");
+        
+        #10;
+        rst = 1;
+        #10;
+        rst = 0;
+        
+        #10;
+        addr = 8'h00;
+        rd_en = 1;
+        #10;
+        $display("After Reset - Address 0x00: Read=0x%04X", rd_data);
+        rd_en = 0;
+        
+        #50;
+        $display("\nTestbench completed");
+        $finish;
+    end
+    
+    initial begin
+        $dumpfile("banked_memory.vcd");
+        $dumpvars(0, tb_banked_memory);
+    end
+    
+endmodule
